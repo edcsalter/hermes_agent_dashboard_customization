@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600&amp;family=Share+Tech+Mono&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body { margin: 0; padding: 0; background: #010507; overflow: hidden; }
+    @keyframes hudIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</helmet>
+<div data-screen-label="Audio Core Visualizer" style="position:relative; width:100vw; height:100vh; background:#010507; overflow:hidden; font-family:'Rajdhani',sans-serif; user-select:none;">
+  <canvas ref="{{ canvasRef }}" style="position:absolute; inset:0; width:100%; height:100%; display:block; cursor:crosshair;"></canvas>
+
+  <div style="position:absolute; top:18px; left:18px; width:16px; height:16px; border-top:1px solid rgba(150,215,220,0.4); border-left:1px solid rgba(150,215,220,0.4); pointer-events:none;"></div>
+  <div style="position:absolute; top:18px; right:18px; width:16px; height:16px; border-top:1px solid rgba(150,215,220,0.4); border-right:1px solid rgba(150,215,220,0.4); pointer-events:none;"></div>
+  <div style="position:absolute; bottom:18px; left:18px; width:16px; height:16px; border-bottom:1px solid rgba(150,215,220,0.4); border-left:1px solid rgba(150,215,220,0.4); pointer-events:none;"></div>
+  <div style="position:absolute; bottom:18px; right:18px; width:16px; height:16px; border-bottom:1px solid rgba(150,215,220,0.4); border-right:1px solid rgba(150,215,220,0.4); pointer-events:none;"></div>
+
+  <div style="position:absolute; top:30px; left:40px; pointer-events:none; animation:hudIn 1.2s ease-out both;">
+    <div style="font-size:13px; font-weight:600; letter-spacing:0.42em; color:rgba(225,246,248,0.92);">ORBITAL AUDIO CORE</div>
+    <div style="font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:0.22em; color:rgba(150,215,220,0.62); margin-top:7px;">{{ status }}</div>
+  </div>
+
+  <div style="position:absolute; bottom:34px; left:40px; pointer-events:none; font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:0.18em; color:rgba(150,215,220,0.55); animation:hudIn 1.2s ease-out both;">{{ readout }}</div>
+
+  <div style="position:absolute; bottom:34px; right:40px; pointer-events:none; font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:0.18em; color:rgba(150,215,220,0.38); animation:hudIn 1.2s ease-out both;">POINTER ORBITS VIEW</div>
+
+  <div style="position:absolute; bottom:26px; left:50%; transform:translateX(-50%); display:flex; gap:10px; animation:hudIn 1.2s ease-out both;">
+    <button onClick="{{ startMic }}" style="appearance:none; background:rgba(8,22,26,0.55); border:1px solid rgba(120,200,205,0.35); color:rgba(205,238,240,0.85); font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:0.28em; padding:12px 20px 12px 22px; cursor:pointer; transition:all 0.2s ease;" style-hover="border-color:rgba(160,230,232,0.8); color:rgba(235,252,253,1); background:rgba(45,150,155,0.14);"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:9px; vertical-align:1px; background:{{ micDot }};"></span>MICROPHONE</button>
+    <button onClick="{{ startDemo }}" style="appearance:none; background:rgba(8,22,26,0.55); border:1px solid rgba(120,200,205,0.35); color:rgba(205,238,240,0.85); font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:0.28em; padding:12px 20px 12px 22px; cursor:pointer; transition:all 0.2s ease;" style-hover="border-color:rgba(160,230,232,0.8); color:rgba(235,252,253,1); background:rgba(45,150,155,0.14);"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:9px; vertical-align:1px; background:{{ demoDot }};"></span>DEMO SIGNAL</button>
+    <button onClick="{{ pickFile }}" style="appearance:none; background:rgba(8,22,26,0.55); border:1px solid rgba(120,200,205,0.35); color:rgba(205,238,240,0.85); font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:0.28em; padding:12px 20px 12px 22px; cursor:pointer; transition:all 0.2s ease;" style-hover="border-color:rgba(160,230,232,0.8); color:rgba(235,252,253,1); background:rgba(45,150,155,0.14);"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:9px; vertical-align:1px; background:{{ fileDot }};"></span>AUDIO FILE</button>
+  </div>
+
+  <input type="file" accept="audio/*" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none">
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{
+  &quot;accent&quot;: { &quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;#3FD9D2&quot;, &quot;options&quot;: [&quot;#3FD9D2&quot;, &quot;#57B6FF&quot;, &quot;#8FF0B2&quot;, &quot;#FFB763&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Look&quot; },
+  &quot;density&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;standard&quot;, &quot;options&quot;: [&quot;low&quot;, &quot;standard&quot;, &quot;high&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Look&quot; },
+  &quot;sensitivity&quot;: { &quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 1, &quot;min&quot;: 0.4, &quot;max&quot;: 2.4, &quot;step&quot;: 0.1, &quot;unit&quot;: &quot;x&quot;, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Audio&quot; },
+  &quot;rotationSpeed&quot;: { &quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 0.5, &quot;min&quot;: 0, &quot;max&quot;: 1.5, &quot;step&quot;: 0.05, &quot;unit&quot;: &quot;x&quot;, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Motion&quot; }
+}">
+class Component extends DCLogic {
+  state = {
+    mode: 'idle',
+    status: 'STANDBY \u00B7 SELECT AN INPUT SOURCE',
+    readout: 'INPUT \u2212\u221E dB \u00B7 PEAK \u2014',
+  };
+  canvasRef = React.createRef();
+  fileRef = React.createRef();
+
+  // ------------------------------------------------ lifecycle
+  componentDidMount() {
+    this.t = 0;
+    this.az = 0;
+    this.azOff = 0; this.elOff = 0;
+    this.tAzOff = 0; this.tElOff = 0;
+    this.sB = 0; this.sM = 0; this.sH = 0; this.sL = 0;
+    this.spikeEnv = 0; this.shakeEnv = 0;
+    this.lastBeat = 0;
+    this.bassHist = new Float32Array(40);
+    this.bhIdx = 0;
+    this.waves = [];
+    this.db = -90; this.peakHz = 0;
+    this.initNoise();
+    this.buildSphere();
+    this.buildPalette();
+    this.buildScene();
+    this.onResize = () => this.resize();
+    window.addEventListener('resize', this.onResize);
+    this.onMove = (e) => {
+      const w = window.innerWidth, h = window.innerHeight;
+      this.tAzOff = (e.clientX / w - 0.5) * 0.26;
+      this.tElOff = (e.clientY / h - 0.5) * -0.14;
+    };
+    window.addEventListener('pointermove', this.onMove);
+    this.resize();
+    this.lastNow = performance.now();
+    this.frame = this.frame.bind(this);
+    this.raf = requestAnimationFrame(this.frame);
+    this.readTimer = setInterval(() => this.updateReadout(), 220);
+  }
+
+  componentDidUpdate(prev) {
+    if (prev.accent !== this.props.accent) this.buildPalette();
+    if (prev.density !== this.props.density) this.buildScene();
+  }
+
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    clearInterval(this.readTimer);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('pointermove', this.onMove);
+    this.stopSource();
+    if (this.actx) { try { this.actx.close(); } catch (e) {} }
+  }
+
+  // ------------------------------------------------ props
+  getAccent() { return this.props.accent ?? '#3FD9D2'; }
+  getSens() { return this.props.sensitivity ?? 1; }
+  getRot() { return this.props.rotationSpeed ?? 0.5; }
+  getDensity() { return this.props.density ?? 'standard'; }
+
+  // ------------------------------------------------ noise
+  initNoise() {
+    const P = new Uint8Array(512);
+    let s = 1337;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 256; i++) P[i] = i;
+    for (let i = 255; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = P[i]; P[i] = P[j]; P[j] = t; }
+    for (let i = 0; i < 256; i++) P[i + 256] = P[i];
+    this.P = P;
+  }
+  n3(x, y, z) {
+    const P = this.P;
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    let fx = x - xi, fy = y - yi, fz = z - zi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    const X = xi & 255, Y = yi & 255, Z = zi & 255;
+    const h = (a, b, c) => P[(P[(P[(a) & 255] + (b)) & 511 & 255 | 0] + (c)) & 255] / 255;
+    const c000 = h(X, Y, Z), c100 = h(X + 1, Y, Z), c010 = h(X, Y + 1, Z), c110 = h(X + 1, Y + 1, Z);
+    const c001 = h(X, Y, Z + 1), c101 = h(X + 1, Y, Z + 1), c011 = h(X, Y + 1, Z + 1), c111 = h(X + 1, Y + 1, Z + 1);
+    const x00 = c000 + (c100 - c000) * fx, x10 = c010 + (c110 - c010) * fx;
+    const x01 = c001 + (c101 - c001) * fx, x11 = c011 + (c111 - c011) * fx;
+    const y0 = x00 + (x10 - x00) * fy, y1 = x01 + (x11 - x01) * fy;
+    return y0 + (y1 - y0) * fz;
+  }
+  fbm(x, y, z) {
+    return (this.n3(x, y, z) + 0.5 * this.n3(x * 2.13, y * 2.13, z * 2.13) + 0.25 * this.n3(x * 4.31, y * 4.31, z * 4.31)) / 1.75;
+  }
+
+  // ------------------------------------------------ free orbit (arcball)
+  rotWorld(axis, ang) {
+    if (!ang) return;
+    const x = axis[0], y = axis[1], z = axis[2];
+    const c = Math.cos(ang), s = Math.sin(ang), t2 = 1 - c;
+    const R = [
+      c + x * x * t2, x * y * t2 - z * s, x * z * t2 + y * s,
+      y * x * t2 + z * s, c + y * y * t2, y * z * t2 - x * s,
+      z * x * t2 - y * s, z * y * t2 + x * s, c + z * z * t2,
+    ];
+    const M = this.M, O = this.tmpM || (this.tmpM = new Float32Array(9));
+    for (let r = 0; r < 3; r++) for (let c2 = 0; c2 < 3; c2++)
+      O[r * 3 + c2] = R[r * 3] * M[c2] + R[r * 3 + 1] * M[3 + c2] + R[r * 3 + 2] * M[6 + c2];
+    M.set(O);
+  }
+
+  ensureOrbit() {
+    if (this.M) return;
+    this.M = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    this.camR = [1, 0, 0]; this.camU = [0, 1, 0];
+    this.dragging = false;
+    this.velX = 0; this.velY = 0;
+    this.lastMoveTS = 0;
+    window.removeEventListener('pointermove', this.onMove);
+    this.onMove = (e) => {
+      if (this.dragging) {
+        const dx = e.clientX - this.lastPX, dy = e.clientY - this.lastPY;
+        this.lastPX = e.clientX; this.lastPY = e.clientY;
+        const now2 = performance.now();
+        const dtm = Math.max(4, now2 - this.lastMoveTS) / 1000;
+        this.lastMoveTS = now2;
+        const k = 0.0052;
+        this.rotWorld(this.camU, dx * k);
+        this.rotWorld(this.camR, dy * k);
+        const cap = (v) => Math.max(-3.2, Math.min(3.2, v));
+        this.velX = this.velX * 0.4 + cap(dx * k / dtm) * 0.6;
+        this.velY = this.velY * 0.4 + cap(dy * k / dtm) * 0.6;
+        return;
+      }
+      const w = window.innerWidth, h = window.innerHeight;
+      this.tAzOff = (e.clientX / w - 0.5) * 0.26;
+      this.tElOff = (e.clientY / h - 0.5) * -0.14;
+    };
+    window.addEventListener('pointermove', this.onMove);
+    this.onDown = (e) => {
+      this.dragging = true;
+      this.lastPX = e.clientX; this.lastPY = e.clientY;
+      this.lastMoveTS = performance.now();
+      this.velX = 0; this.velY = 0;
+      const cv = this.canvasRef.current;
+      if (cv) cv.style.cursor = 'grabbing';
+      e.preventDefault();
+    };
+    this.onUp = () => {
+      if (!this.dragging) return;
+      this.dragging = false;
+      const cv = this.canvasRef.current;
+      if (cv) cv.style.cursor = 'grab';
+    };
+    const cvEl = this.canvasRef.current;
+    if (cvEl) cvEl.addEventListener('pointerdown', this.onDown);
+    window.addEventListener('pointerup', this.onUp);
+    window.addEventListener('pointercancel', this.onUp);
+  }
+
+  // ------------------------------------------------ geometry
+  buildSphere() {
+    const t = (1 + Math.sqrt(5)) / 2;
+    let verts = [
+      [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
+      [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+      [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
+    ].map(v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
+    let faces = [
+      [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+      [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+      [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+      [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+    ];
+    for (let s = 0; s < 3; s++) {
+      const cache = new Map();
+      const mid = (a, b) => {
+        const k = a < b ? a + '_' + b : b + '_' + a;
+        if (cache.has(k)) return cache.get(k);
+        const va = verts[a], vb = verts[b];
+        let m = [(va[0] + vb[0]) / 2, (va[1] + vb[1]) / 2, (va[2] + vb[2]) / 2];
+        const l = Math.hypot(m[0], m[1], m[2]);
+        m = [m[0] / l, m[1] / l, m[2] / l];
+        verts.push(m);
+        const idx = verts.length - 1;
+        cache.set(k, idx);
+        return idx;
+      };
+      const nf = [];
+      for (const [a, b, c] of faces) {
+        const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+        nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+      }
+      faces = nf;
+    }
+    const n = verts.length;
+    this.sphN = n;
+    this.sphDir = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { this.sphDir[i * 3] = verts[i][0]; this.sphDir[i * 3 + 1] = verts[i][1]; this.sphDir[i * 3 + 2] = verts[i][2]; }
+    const eset = new Set();
+    const edges = [];
+    for (const [a, b, c] of faces) {
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const k = p < q ? p * 100000 + q : q * 100000 + p;
+        if (!eset.has(k)) { eset.add(k); edges.push(p < q ? p : q, p < q ? q : p); }
+      }
+    }
+    this.sphEdges = new Uint32Array(edges);
+    this.sphSeed = new Float32Array(n);
+    let s2 = 999;
+    const rnd = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
+    for (let i = 0; i < n; i++) this.sphSeed[i] = rnd();
+    this.vx = new Float32Array(n); this.vy = new Float32Array(n); this.vz = new Float32Array(n);
+    this.px = new Float32Array(n); this.py = new Float32Array(n);
+    this.pd = new Float32Array(n); this.pr = new Float32Array(n);
+    const al = Math.hypot(0.25, 1, 0.18);
+    this.axis = [0.25 / al, 1 / al, 0.18 / al];
+  }
+
+  buildPalette() {
+    const hex = this.getAccent().replace('#', '');
+    const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    this.cr = r; this.cg = g; this.cb = b;
+    const hr = Math.round(r + (255 - r) * 0.72), hg = Math.round(g + (255 - g) * 0.72), hb = Math.round(b + (255 - b) * 0.72);
+    this.edgeCols = []; this.dotCols = []; this.hotCols = [];
+    for (let i = 0; i <= 12; i++) {
+      const a = i / 12;
+      this.edgeCols.push(`rgba(${r},${g},${b},${(a * 0.85).toFixed(3)})`);
+      this.dotCols.push(`rgba(${Math.round(r * 0.75 + hr * 0.25)},${Math.round(g * 0.75 + hg * 0.25)},${Math.round(b * 0.75 + hb * 0.25)},${(a).toFixed(3)})`);
+      this.hotCols.push(`rgba(${hr},${hg},${hb},${(a).toFixed(3)})`);
+    }
+    this.setState({});
+  }
+
+  buildScene() {
+    const d = this.getDensity();
+    const rc = d === 'low' ? 7500 : d === 'high' ? 18000 : 12000;
+    const dust = d === 'low' ? 120 : d === 'high' ? 380 : 230;
+    let s = 4242;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const mkShell = (baseR, thick, drift) => {
+      const n = rc;
+      const rb = {
+        baseR, thick, drift, n,
+        ang: new Float32Array(n), phi: new Float32Array(n), rJit: new Float32Array(n),
+        sz: new Float32Array(n), aB: new Uint8Array(n), hot: new Uint8Array(n), spd: new Float32Array(n),
+      };
+      for (let i = 0; i < n; i++) {
+        rb.ang[i] = rnd() * Math.PI * 2;
+        rb.phi[i] = Math.acos(2 * rnd() - 1);
+        const g = (rnd() + rnd() + rnd()) / 3 - 0.5;
+        rb.rJit[i] = g * thick * 2;
+        rb.sz[i] = rnd() < 0.82 ? 1 : 2;
+        rb.aB[i] = 2 + (rnd() * 9) | 0;
+        rb.hot[i] = rnd() < 0.1 ? 1 : 0;
+        rb.spd[i] = 0.5 + rnd() * 0.9;
+      }
+      const order = Array.from({ length: n }, (_, i) => i).sort((a, b2) => (rb.aB[a] + rb.hot[a] * 20) - (rb.aB[b2] + rb.hot[b2] * 20));
+      const remap = (arr) => { const c = arr.slice(); for (let i = 0; i < n; i++) arr[i] = c[order[i]]; };
+      [rb.ang, rb.phi, rb.rJit, rb.sz, rb.aB, rb.hot, rb.spd].forEach(remap);
+      return rb;
+    };
+    this.ribbons = [mkShell(2.24, 0.03, 0.12), mkShell(2.46, 0.035, -0.085)];
+    this.dust = { n: dust, x: new Float32Array(dust), y: new Float32Array(dust), z: new Float32Array(dust), a: new Float32Array(dust) };
+    for (let i = 0; i < dust; i++) {
+      const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), rr = 3.4 + rnd() * 1.8;
+      this.dust.x[i] = rr * Math.sin(ph) * Math.cos(th);
+      this.dust.y[i] = rr * Math.cos(ph) * 0.55;
+      this.dust.z[i] = rr * Math.sin(ph) * Math.sin(th);
+      this.dust.a[i] = 0.06 + rnd() * 0.2;
+    }
+    this.nBlades = 56;
+    this.bladeE = new Float32Array(this.nBlades);
+    this.bladeBins = null;
+  }
+
+  // ------------------------------------------------ audio
+  ensureCtx() {
+    if (!this.actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.actx = new AC();
+      this.analyser = this.actx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.analyser.smoothingTimeConstant = 0.72;
+      this.freq = new Uint8Array(this.analyser.frequencyBinCount);
+      this.wave = new Uint8Array(this.analyser.fftSize);
+      this.master = this.actx.createGain();
+      this.master.gain.value = 0.75;
+      this.master.connect(this.actx.destination);
+      this.master.connect(this.analyser);
+      this.mute = this.actx.createGain();
+      this.mute.gain.value = 0;
+      this.analyser.connect(this.mute);
+      this.mute.connect(this.actx.destination);
+      this.buildBladeBins();
+    }
+    if (this.actx.state === 'suspended') this.actx.resume();
+  }
+
+  buildBladeBins() {
+    const nyq = this.actx.sampleRate / 2;
+    const nb = this.analyser.frequencyBinCount;
+    const bins = [];
+    for (let i = 0; i <= this.nBlades; i++) {
+      const f = 40 * Math.pow(13000 / 40, i / this.nBlades);
+      bins.push(Math.max(1, Math.min(nb - 1, Math.round(f / nyq * nb))));
+    }
+    this.bladeBins = bins;
+  }
+
+  stopSource() {
+    if (this.schedTimer) { clearInterval(this.schedTimer); this.schedTimer = null; }
+    if (this.demoNodes) {
+      for (const nd of this.demoNodes) { try { nd.stop ? nd.stop() : 0; } catch (e) {} try { nd.disconnect(); } catch (e) {} }
+      this.demoNodes = null;
+    }
+    if (this.micStream) { this.micStream.getTracks().forEach(tr => tr.stop()); this.micStream = null; }
+    if (this.micSrc) { try { this.micSrc.disconnect(); } catch (e) {} this.micSrc = null; }
+    if (this.audioEl) { this.audioEl.pause(); if (this.fileURL) URL.revokeObjectURL(this.fileURL); this.audioEl = null; }
+    if (this.fileSrc) { try { this.fileSrc.disconnect(); } catch (e) {} this.fileSrc = null; }
+  }
+
+  startMic = async () => {
+    this.ensureCtx();
+    if (this.state.mode === 'mic') { this.stopSource(); this.setState({ mode: 'idle', status: 'STANDBY \u00B7 SELECT AN INPUT SOURCE' }); return; }
+    this.stopSource();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+      this.micStream = stream;
+      this.micSrc = this.actx.createMediaStreamSource(stream);
+      this.micSrc.connect(this.analyser);
+      this.setState({ mode: 'mic', status: 'MICROPHONE LIVE \u00B7 LISTENING' });
+    } catch (e) {
+      this.setState({ mode: 'idle', status: 'MIC ACCESS DENIED \u00B7 TRY DEMO SIGNAL' });
+    }
+  };
+
+  startDemo = () => {
+    this.ensureCtx();
+    if (this.state.mode === 'demo') { this.stopSource(); this.setState({ mode: 'idle', status: 'STANDBY \u00B7 SELECT AN INPUT SOURCE' }); return; }
+    this.stopSource();
+    this.demoNodes = [];
+    const ctx = this.actx;
+    const pad = () => {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.6;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 650;
+      lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start();
+      const pg = ctx.createGain(); pg.gain.value = 0.055;
+      for (const f of [110, 164.81, 220.5]) {
+        const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+        o.detune.value = (f % 7) - 3;
+        o.connect(lp); o.start();
+        this.demoNodes.push(o);
+      }
+      lp.connect(pg); pg.connect(this.master);
+      this.demoNodes.push(lfo, lfoG, lp, pg);
+    };
+    pad();
+    const nb = ctx.createBuffer(1, ctx.sampleRate * 0.3 | 0, ctx.sampleRate);
+    const nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    this.noiseBuf = nb;
+    this.demoStep = 0;
+    this.nextT = ctx.currentTime + 0.08;
+    this.schedTimer = setInterval(() => this.scheduleDemo(), 55);
+    this.setState({ mode: 'demo', status: 'DEMO SIGNAL \u00B7 120 BPM SYNTH' });
+  };
+
+  scheduleDemo() {
+    const ctx = this.actx;
+    while (this.nextT < ctx.currentTime + 0.18) {
+      this.playStep(this.demoStep, this.nextT);
+      this.demoStep++;
+      this.nextT += 0.125;
+    }
+  }
+
+  playStep(s, t) {
+    const ctx = this.actx;
+    const kill = (n, at) => setTimeout(() => { try { n.disconnect(); } catch (e) {} }, (at - ctx.currentTime) * 1000 + 400);
+    if (s % 4 === 0) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+      g.gain.setValueAtTime(0.9, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + 0.3); kill(g, t + 0.3);
+    }
+    if (s % 2 === 0) {
+      const f = (s % 64) < 32 ? 55 : 65.41;
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.3, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(lp); lp.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + 0.26); kill(g, t + 0.26);
+    }
+    {
+      const src = ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6800;
+      const g = ctx.createGain();
+      const acc = s % 4 === 2;
+      g.gain.setValueAtTime(acc ? 0.17 : 0.055, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (acc ? 0.08 : 0.04));
+      src.connect(hp); hp.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + 0.1); kill(g, t + 0.1);
+    }
+    const seq = [0, null, 3, null, 5, null, null, 3, 7, null, 5, null, 3, null, 9, null];
+    const deg = seq[s % 16];
+    if (deg !== null && (s % 32) > 7) {
+      const pent = [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568];
+      const f = pent[deg % pent.length];
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + 0.22); kill(g, t + 0.22);
+    }
+  }
+
+  pickFile = () => {
+    this.ensureCtx();
+    if (this.fileRef.current) this.fileRef.current.click();
+  };
+
+  onFile = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    this.ensureCtx();
+    this.stopSource();
+    this.fileURL = URL.createObjectURL(f);
+    this.audioEl = new Audio(this.fileURL);
+    this.audioEl.loop = true;
+    this.fileSrc = this.actx.createMediaElementSource(this.audioEl);
+    this.fileSrc.connect(this.master);
+    this.audioEl.play();
+    const nm = f.name.length > 26 ? f.name.slice(0, 24) + '\u2026' : f.name;
+    this.setState({ mode: 'file', status: 'FILE \u00B7 ' + nm.toUpperCase() });
+    e.target.value = '';
+  };
+
+  // ------------------------------------------------ per-frame audio analysis
+  updateAudio(dt) {
+    const sens = this.getSens();
+    let bass = 0, mid = 0, high = 0, lvl = 0;
+    if (this.analyser && this.state.mode !== 'idle') {
+      this.analyser.getByteFrequencyData(this.freq);
+      this.analyser.getByteTimeDomainData(this.wave);
+      const f = this.freq;
+      const nyq = this.actx.sampleRate / 2, nb = f.length;
+      const bin = (hz) => Math.min(nb - 1, Math.max(1, Math.round(hz / nyq * nb)));
+      const avg = (a, b) => { let s = 0; for (let i = a; i <= b; i++) s += f[i]; return s / ((b - a + 1) * 255); };
+      bass = avg(bin(30), bin(170));
+      mid = avg(bin(170), bin(2100));
+      high = avg(bin(2100), bin(9500));
+      let rms = 0;
+      for (let i = 0; i < this.wave.length; i += 4) { const v = (this.wave[i] - 128) / 128; rms += v * v; }
+      rms = Math.sqrt(rms / (this.wave.length / 4));
+      lvl = rms;
+      this.db = rms > 0.0002 ? 20 * Math.log10(rms) : -90;
+      let pk = 1, pv = 0;
+      for (let i = 2; i < 512; i++) if (f[i] > pv) { pv = f[i]; pk = i; }
+      this.peakHz = pv > 24 ? Math.round(pk * nyq / nb) : 0;
+      if (this.bladeBins) {
+        for (let i = 0; i < this.nBlades; i++) {
+          const a = this.bladeBins[i], b = this.bladeBins[i + 1];
+          let e = avg(a, Math.max(a, b - 1)) * (1 + i / this.nBlades * 1.6) * sens;
+          e = Math.min(1, e * 1.35);
+          const cur = this.bladeE[i];
+          const tau = e > cur ? 0.035 : 0.22;
+          this.bladeE[i] = cur + (e - cur) * (1 - Math.exp(-dt / tau));
+        }
+      }
+    } else {
+      const tt = this.t;
+      bass = 0.13 + 0.1 * this.fbm(tt * 0.33, 3.7, 9.1);
+      mid = 0.1 + 0.09 * this.fbm(tt * 0.41, 7.2, 1.3);
+      high = 0.07 + 0.07 * this.fbm(tt * 0.5, 11.4, 5.9);
+      lvl = 0.09 + 0.07 * this.fbm(tt * 0.37, 1.1, 2.2);
+      this.db = -90; this.peakHz = 0;
+      for (let i = 0; i < this.nBlades; i++) {
+        const e = 0.14 + 0.15 * this.fbm(i * 0.23, tt * 0.5, 4.4);
+        this.bladeE[i] += (e - this.bladeE[i]) * (1 - Math.exp(-dt / 0.25));
+      }
+    }
+    bass = Math.min(1.25, bass * sens); mid = Math.min(1.25, mid * sens);
+    high = Math.min(1.25, high * sens); lvl = Math.min(1.25, lvl * sens * 1.4);
+    const sm = (cur, v, ta, tr) => cur + (v - cur) * (1 - Math.exp(-dt / (v > cur ? ta : tr)));
+    this.sB = sm(this.sB, bass, 0.03, 0.28);
+    this.sM = sm(this.sM, mid, 0.04, 0.3);
+    this.sH = sm(this.sH, high, 0.04, 0.32);
+    this.sL = sm(this.sL, lvl, 0.04, 0.4);
+    this.bassHist[this.bhIdx] = bass;
+    this.bhIdx = (this.bhIdx + 1) % this.bassHist.length;
+    let ba = 0; for (let i = 0; i < this.bassHist.length; i++) ba += this.bassHist[i];
+    ba /= this.bassHist.length;
+    if (this.state.mode !== 'idle' && bass > Math.max(0.16, ba * 1.5) && this.t - this.lastBeat > 0.3) {
+      this.lastBeat = this.t;
+      this.spikeEnv = 1;
+      this.shakeEnv = 1;
+      if (this.waves.length < 5) this.waves.push({ r: 1.2, a: 0.7 });
+    }
+    this.spikeEnv *= Math.exp(-dt * 4.2);
+    this.shakeEnv *= Math.exp(-dt * 6.5);
+  }
+
+  updateReadout() {
+    const dbS = this.db <= -89 ? '\u2212\u221E' : (this.db > 0 ? '+' : '\u2212') + Math.abs(this.db).toFixed(1);
+    const pkS = this.peakHz > 0 ? this.peakHz + ' Hz' : '\u2014';
+    this.setState({ readout: `INPUT ${dbS} dB \u00B7 PEAK ${pkS}` });
+  }
+
+  // ------------------------------------------------ render
+  resize() {
+    const cv = this.canvasRef.current;
+    if (!cv) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    this.dpr = dpr;
+    cv.width = Math.max(2, cv.clientWidth * dpr) | 0;
+    cv.height = Math.max(2, cv.clientHeight * dpr) | 0;
+  }
+
+  frame(now) {
+    this.raf = requestAnimationFrame(this.frame);
+    const dt = Math.min(0.05, (now - this.lastNow) / 1000);
+    this.lastNow = now;
+    this.t += dt;
+    this.updateAudio(dt);
+    this.azOff += (this.tAzOff - this.azOff) * (1 - Math.exp(-dt / 0.4));
+    this.elOff += (this.tElOff - this.elOff) * (1 - Math.exp(-dt / 0.4));
+    const cv = this.canvasRef.current;
+    if (!cv) return;
+    if (cv.width !== (cv.clientWidth * this.dpr | 0)) this.resize();
+    const ctx = cv.getContext('2d');
+    this.render(ctx, cv.width, cv.height, dt);
+  }
+
+  render(ctx, W, H, dt) {
+    const t = this.t;
+    const sB = this.sB, sM = this.sM, sH = this.sH, sL = this.sL;
+    const m = Math.min(W, H);
+    const cx = W / 2, cy = H / 2;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#010507';
+    ctx.fillRect(0, 0, W, H);
+    let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, m * 0.62);
+    g.addColorStop(0, `rgba(${this.cr},${this.cg},${this.cb},${(0.05 + sL * 0.05).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // camera
+    const rot = this.getRot();
+    this.az = (this.az || 0) + dt * (0.05 + rot * 0.09);
+    const az = this.az + this.azOff;
+    const el = 0.97 + 0.05 * Math.sin(t * 0.1) + this.elOff;
+    const dist = 5.6;
+    const ce = Math.cos(el), se = Math.sin(el);
+    const ex = dist * ce * Math.cos(az), ey = dist * se, ez = dist * ce * Math.sin(az);
+    let fx = -ex, fy = -ey, fz = -ez;
+    let fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    let rx = fz, ry = 0, rz = -fx;
+    let rl = Math.hypot(rx, ry, rz); rx /= rl; rz /= rl;
+    const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+    const foc = m * 0.92;
+    const shx = (Math.random() - 0.5) * 9 * this.shakeEnv * this.dpr;
+    const shy = (Math.random() - 0.5) * 9 * this.shakeEnv * this.dpr;
+    const PX = (x, y, z, out) => {
+      const dx = x - ex, dy = y - ey, dz = z - ez;
+      const cz = dx * fx + dy * fy + dz * fz;
+      if (cz < 0.2) { out[2] = -1; return; }
+      const cxp = dx * rx + dy * ry + dz * rz;
+      const cyp = dx * ux + dy * uy + dz * uz;
+      out[0] = cx + cxp * foc / cz + shx;
+      out[1] = cy - cyp * foc / cz + shy;
+      out[2] = cz;
+    };
+    const o = [0, 0, 0];
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    // ---- dust
+    ctx.fillStyle = this.dotCols[3];
+    const du = this.dust;
+    const dRot = t * 0.02;
+    const dc = Math.cos(dRot), ds = Math.sin(dRot);
+    for (let i = 0; i < du.n; i++) {
+      const x = du.x[i] * dc - du.z[i] * ds, z = du.x[i] * ds + du.z[i] * dc;
+      PX(x, du.y[i], z, o);
+      if (o[2] < 0) continue;
+      if (((i * 31) & 7) === 0) ctx.fillStyle = this.dotCols[Math.min(12, 2 + ((du.a[i] * 30) | 0))];
+      ctx.fillRect(o[0], o[1], this.dpr, this.dpr);
+    }
+
+    // ---- guide circles
+    for (const gr of [1.34, 2.16]) {
+      ctx.strokeStyle = this.edgeCols[Math.min(12, (1.5 + sL * 3) | 0)];
+      ctx.lineWidth = this.dpr * 0.7;
+      ctx.beginPath();
+      let first = true;
+      for (let i = 0; i <= 110; i++) {
+        const a = i / 110 * Math.PI * 2;
+        PX(Math.cos(a) * gr, 0, Math.sin(a) * gr, o);
+        if (o[2] < 0) { first = true; continue; }
+        if (first) { ctx.moveTo(o[0], o[1]); first = false; } else ctx.lineTo(o[0], o[1]);
+      }
+      ctx.stroke();
+    }
+
+    // ---- shockwaves
+    for (let wi = this.waves.length - 1; wi >= 0; wi--) {
+      const w = this.waves[wi];
+      w.r += dt * 2.4;
+      w.a *= Math.exp(-dt * 2.1);
+      if (w.a < 0.03 || w.r > 4.6) { this.waves.splice(wi, 1); continue; }
+      ctx.fillStyle = this.hotCols[Math.min(12, (w.a * 14) | 0)];
+      for (let i = 0; i < 120; i++) {
+        const a = i / 120 * Math.PI * 2;
+        const jr = w.r + this.n3(i * 0.4, w.r * 2, 7) * 0.14;
+        PX(Math.cos(a) * jr, 0, Math.sin(a) * jr, o);
+        if (o[2] < 0) continue;
+        ctx.fillRect(o[0], o[1], this.dpr, this.dpr);
+      }
+    }
+
+    // ---- concentric particle shells
+    const turb = 0.35 + sM * 0.85 + this.spikeEnv * 0.35;
+    const bright = 0.4 + sM * 0.5 + sH * 0.65;
+    for (let ri = 0; ri < this.ribbons.length; ri++) {
+      const rb = this.ribbons[ri];
+      const tt = t * 0.12 + ri * 7.3;
+      const swell = 1 + sB * 0.12 + this.spikeEnv * 0.08;
+      const drift = rb.drift * (0.4 + sL * 1.3);
+      let lastStyle = -1;
+      for (let i = 0; i < rb.n; i++) {
+        rb.ang[i] += drift * rb.spd[i] * dt;
+        const th = rb.ang[i], ph = rb.phi[i];
+        const sp = Math.sin(ph);
+        const dxs = sp * Math.cos(th), dys = Math.cos(ph), dzs = sp * Math.sin(th);
+        const nz = (this.n3(dxs * 1.35 + tt, dys * 1.35 + ri * 4.7, dzs * 1.35 - tt * 0.7) + 0.5 * this.n3(dxs * 2.9 + tt, dys * 2.9, dzs * 2.9 - tt) - 0.75) * 1.33;
+        const r = (rb.baseR + rb.rJit[i] + nz * turb * 0.085) * swell;
+        PX(dxs * r, dys * r, dzs * r, o);
+        if (o[2] < 0) continue;
+        let b = Math.min(12, (rb.aB[i] * bright) | 0);
+        const styleKey = rb.hot[i] * 16 + b;
+        if (styleKey !== lastStyle) {
+          ctx.fillStyle = rb.hot[i] ? this.hotCols[Math.min(12, b)] : this.dotCols[b];
+          lastStyle = styleKey;
+        }
+        const s2 = rb.sz[i] * this.dpr;
+        ctx.fillRect(o[0], o[1], s2, s2);
+      }
+    }
+
+    // ---- geodesic sphere
+    const n = this.sphN;
+    if (!this.quat) this.quat = [1, 0, 0, 0];
+    {
+      const wxA = this.fbm(t * 0.06, 0.7, 3.1) - 0.5;
+      const wyA = this.fbm(t * 0.05, 5.3, 8.7) - 0.32;
+      const wzA = this.fbm(t * 0.055, 9.1, 1.9) - 0.5;
+      const wl = Math.hypot(wxA, wyA, wzA) || 1;
+      const half = (0.12 + rot * 0.55) * dt / 2;
+      const sh2 = Math.sin(half), chh = Math.cos(half);
+      const dq = [chh, sh2 * wxA / wl, sh2 * wyA / wl, sh2 * wzA / wl];
+      const q = this.quat;
+      const nq = [
+        dq[0] * q[0] - dq[1] * q[1] - dq[2] * q[2] - dq[3] * q[3],
+        dq[0] * q[1] + dq[1] * q[0] + dq[2] * q[3] - dq[3] * q[2],
+        dq[0] * q[2] - dq[1] * q[3] + dq[2] * q[0] + dq[3] * q[1],
+        dq[0] * q[3] + dq[1] * q[2] - dq[2] * q[1] + dq[3] * q[0],
+      ];
+      const ql = Math.hypot(nq[0], nq[1], nq[2], nq[3]) || 1;
+      this.quat = [nq[0] / ql, nq[1] / ql, nq[2] / ql, nq[3] / ql];
+    }
+    const qw = this.quat[0], qx = this.quat[1], qy = this.quat[2], qz = this.quat[3];
+    const m00 = 1 - 2 * (qy * qy + qz * qz), m01 = 2 * (qx * qy - qz * qw), m02 = 2 * (qx * qz + qy * qw);
+    const m10 = 2 * (qx * qy + qz * qw), m11 = 1 - 2 * (qx * qx + qz * qz), m12 = 2 * (qy * qz - qx * qw);
+    const m20 = 2 * (qx * qz - qy * qw), m21 = 2 * (qy * qz + qx * qw), m22 = 1 - 2 * (qx * qx + qy * qy);
+    const dispB = 0.03 + sB * 0.22;
+    const scale = 1 + sL * 0.05 + this.spikeEnv * 0.03;
+    const nt = t * 0.24;
+    for (let i = 0; i < n; i++) {
+      const dx0 = this.sphDir[i * 3], dy0 = this.sphDir[i * 3 + 1], dz0 = this.sphDir[i * 3 + 2];
+      const dx = m00 * dx0 + m01 * dy0 + m02 * dz0;
+      const dy = m10 * dx0 + m11 * dy0 + m12 * dz0;
+      const dz = m20 * dx0 + m21 * dy0 + m22 * dz0;
+      let disp = (this.fbm(dx * 1.7 + nt, dy * 1.7, dz * 1.7 - nt * 0.7) - 0.5) * 2 * dispB;
+      const sd = this.sphSeed[i];
+      if (sd > 0.74) disp += this.spikeEnv * (sd - 0.74) * 1.15;
+      const r = (1 + disp) * scale;
+      const wx = dx * r, wy = dy * r, wz = dz * r;
+      this.vx[i] = wx; this.vy[i] = wy; this.vz[i] = wz;
+      const ddx = wx - ex, ddy = wy - ey, ddz = wz - ez;
+      const cz = ddx * fx + ddy * fy + ddz * fz;
+      this.pd[i] = cz;
+      this.px[i] = cx + (ddx * rx + ddy * ry + ddz * rz) * foc / cz + shx;
+      this.py[i] = cy - (ddx * ux + ddy * uy + ddz * uz) * foc / cz + shy;
+      const vdot = (dx * (ex) + dy * (ey) + dz * (ez)) / dist;
+      this.pr[i] = 1 - Math.abs(vdot);
+    }
+    const eg = this.sphEdges;
+    const eBase = 0.11 + sL * 0.13;
+    const buckets = this.edgeBuckets || (this.edgeBuckets = Array.from({ length: 13 }, () => []));
+    for (const b of buckets) b.length = 0;
+    for (let i = 0; i < eg.length; i += 2) {
+      const a = eg[i], b = eg[i + 1];
+      const za = this.pd[a], zb = this.pd[b];
+      if (za < 0 || zb < 0) continue;
+      const depth = (za + zb) / 2;
+      const front = 1.25 - (depth - (dist - 1)) * 0.55;
+      const rim = (this.pr[a] + this.pr[b]) * 0.5;
+      let alpha = eBase * front * (0.55 + rim * 1.5);
+      const bi = Math.max(0, Math.min(12, (alpha * 26) | 0));
+      if (bi === 0) continue;
+      buckets[bi].push(a, b);
+    }
+    ctx.lineWidth = this.dpr * 0.75;
+    for (let bi = 1; bi <= 12; bi++) {
+      const bk = buckets[bi];
+      if (!bk.length) continue;
+      ctx.strokeStyle = this.edgeCols[bi];
+      ctx.beginPath();
+      for (let j = 0; j < bk.length; j += 2) {
+        ctx.moveTo(this.px[bk[j]], this.py[bk[j]]);
+        ctx.lineTo(this.px[bk[j + 1]], this.py[bk[j + 1]]);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = this.dotCols[5];
+    const vsz = this.dpr;
+    for (let i = 0; i < n; i++) {
+      if (this.pd[i] < dist - 0.15) ctx.fillRect(this.px[i] - vsz / 2, this.py[i] - vsz / 2, vsz, vsz);
+    }
+
+    // ---- core glow
+    PX(0, 0, 0, o);
+    if (o[2] > 0) {
+      const gr = m * 0.045 * (1 + sL * 1.4 + this.spikeEnv * 0.5);
+      let cg2 = ctx.createRadialGradient(o[0], o[1], 0, o[0], o[1], gr);
+      cg2.addColorStop(0, this.hotCols[Math.min(12, (5 + sL * 7) | 0)]);
+      cg2.addColorStop(0.4, this.edgeCols[Math.min(12, (3 + sL * 5) | 0)]);
+      cg2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cg2;
+      ctx.beginPath();
+      ctx.arc(o[0], o[1], gr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ---- vignette
+    ctx.globalCompositeOperation = 'source-over';
+    g = ctx.createRadialGradient(cx, cy, m * 0.42, cx, cy, m * 0.95);
+    g.addColorStop(0, 'rgba(0,2,4,0)');
+    g.addColorStop(1, 'rgba(0,2,4,0.62)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // ------------------------------------------------ template values
+  renderVals() {
+    const on = `rgba(${this.cr ?? 63},${this.cg ?? 217},${this.cb ?? 210},1)`;
+    const off = 'rgba(120,200,205,0.18)';
+    return {
+      canvasRef: this.canvasRef,
+      fileRef: this.fileRef,
+      status: this.state.status,
+      readout: this.state.readout,
+      startMic: this.startMic,
+      startDemo: this.startDemo,
+      pickFile: this.pickFile,
+      onFile: this.onFile,
+      micDot: this.state.mode === 'mic' ? on : off,
+      demoDot: this.state.mode === 'demo' ? on : off,
+      fileDot: this.state.mode === 'file' ? on : off,
+    };
+  }
+}
+</script>
+</body>
+</html>
